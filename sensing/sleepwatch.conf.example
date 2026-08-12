@@ -1,0 +1,20 @@
+# sleepwatch config — copy to /etc/sleepwatch.conf, edit, and `chmod 600`
+# (it holds the MQTT password). Read by sleepwatchd.py and sourced by the init
+# script. KEY=VALUE, no spaces around '='.
+
+# --- capture target (REQUIRED) ---
+PEER=aa:bb:cc:dd:ee:ff        # MAC of a mains-powered, always-on peer to sound
+PHY=phy0                      # radio
+NETDEV=phy0-mesh0             # netdev holding the peer (use phy0-ap0 for an AP client)
+PERIOD_MS=10                  # sounding period in ms, must be a multiple of 10
+
+# --- detector thresholds (CALIBRATE with experiments/ — these are not universal) ---
+THR_METRIC=0.0024             # empty-baseline p95 of the metric on YOUR link
+FRAC_GATE=0.30                # "active" if the fraction of windows over THR_METRIC exceeds this
+
+# --- MQTT / Home Assistant (optional; omit MQTT_HOST to log CSV only) ---
+#NODE=sleepwatch              # HA device + topic id; set a distinct one per instance
+#MQTT_HOST=192.0.2.10         # broker IP (use an IP, not an mDNS name)
+#MQTT_PORT=1883
+#MQTT_USER=hass
+#MQTT_PASS=changeme

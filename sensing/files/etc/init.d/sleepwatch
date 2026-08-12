@@ -1,0 +1,33 @@
+#!/bin/sh /etc/rc.common
+# procd service for sleepwatchd (WiFi-sensing presence/activity daemon).
+# Config lives in /etc/sleepwatch.conf (PEER=..., MQTT_*=...); see the example.
+# View daemon stderr with: logread -e sleepwatch
+START=95
+STOP=10
+USE_PROCD=1
+
+PROG=/usr/lib/sleepwatch/sleepwatchd.py
+CSV=/var/log/sleepwatch.csv
+CONF=/etc/sleepwatch.conf
+PERIOD=60
+DUR=20
+
+start_service() {
+    procd_open_instance
+    procd_set_param command /usr/bin/python3 "$PROG" --csv "$CSV" --period "$PERIOD" --dur "$DUR"
+    procd_set_param stdout 1
+    procd_set_param stderr 1
+    procd_set_param respawn 3600 5 0     # respawn, but not a fast crash-loop
+    procd_close_instance
+}
+
+stop_service() {
+    # daemon's SIGTERM handler disarms; this is the SIGKILL fallback. Rebuild the
+    # disarm target from the same config the daemon reads.
+    [ -r "$CONF" ] && . "$CONF"
+    PHY="${PHY:-phy0}"
+    NETDEV="${NETDEV:-phy0-mesh0}"
+    PDEV="/sys/kernel/debug/ieee80211/$PHY/ath11k"
+    [ -n "$PEER" ] && echo "0 0 0 0" > "$PDEV/netdev:$NETDEV/stations/$PEER/cfr_capture" 2>/dev/null
+    echo 0 > "$PDEV/enable_cfr" 2>/dev/null
+}

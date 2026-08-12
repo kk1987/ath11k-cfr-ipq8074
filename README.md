@@ -25,6 +25,7 @@ Hardware this was done on: a **Linksys MX4300** (IPQ8074, tri-radio) running Ope
 | [`docs/findings.md`](docs/findings.md) | Is ath11k CFR usable for presence sensing? An honest methodology + result: the measurement-noise floor, why single-chain fails, and what actually works. |
 | [`tools/ath11k_cfr_parse.py`](tools/ath11k_cfr_parse.py) | Self-contained parser (numpy only). `python3 tools/ath11k_cfr_parse.py <dump.bin>` decodes records into complex CSI arrays. |
 | [`patches/ath11k/`](patches/ath11k/) | The six backport patches + upstream commit attribution. |
+| [`sensing/`](sensing/) | A working example: CFR → presence sensor → Home Assistant, running on the router (pure `python3`, no numpy). Includes the go/no-go calibration tools. |
 
 ## Quickstart
 
@@ -63,4 +64,4 @@ ath11k CFR, ath11k CSI, channel frequency response, channel state information, I
 
 - The six CFR patches are backports of mainline Linux `ath11k` commits; original authors retain copyright (`Signed-off-by`/`From:` preserved). See [`patches/ath11k/README.md`](patches/ath11k/README.md). **GPL-2.0-only.**
 - The sensing approach is inspired by **[ESPectre](https://github.com/francescopace/espectre)** (GPL-3.0, ESP32 CSI → Home Assistant) — a much easier on-ramp if you don't need to touch your router.
-- Original work here (`docs/`, `tools/`) is **MIT** — see [`LICENSE`](LICENSE).
+- `docs/` and `tools/` are **MIT**; `sensing/` is **GPL-3.0** (ESPectre-inspired); `patches/` are **GPL-2.0**. See [`LICENSE`](LICENSE).

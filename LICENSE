@@ -29,3 +29,7 @@ The kernel patches under patches/ are backports of Linux mainline commits and
 are licensed GPL-2.0-only (see patches/ath11k/README.md). The original authors
 retain copyright; their Signed-off-by / From: headers are preserved in each
 patch file.
+
+The presence-sensing code under sensing/ is licensed GPL-3.0-only: its detector
+design is inspired by ESPectre (https://github.com/francescopace/espectre,
+GPL-3.0).
