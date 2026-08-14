@@ -150,6 +150,16 @@ The whole go/no-go costs about ten minutes of scripting plus two nights of waiti
 
 If you take one thing from this document: **run step 3 with the empty↔empty pair included.** Without it, the noise floor described in §3 will happily produce a plausible-looking detector that measures nothing.
 
+## 9. Operational findings from running it continuously
+
+The go/no-go answers "can this work". Running the daemon (`../sensing/`) as a live sensor for days surfaced three more things that matter more than the AUC:
+
+- **The CFR firmware engine can wedge after prolonged use — and only a reboot clears it.** After ~2 days of the daemon arming/disarming CFR every cycle, capture started failing for *every* peer: `ath11k: CFR capture failed for the peer` flooding the kernel log, zero records, on a fresh −53 dBm peer with `tx failed`≈0. It was **not** the link (a pristine peer failed too), **not** the DBR ring (a spectral scan on the same ring produced data fine), and **`wifi reload` did not fix it** (that reconfigures the interface but does not re-download firmware). A full driver re-init — a reboot, or an `ath11k_ahb` unbind/rebind — was required. If you run this long-term, expect to need periodic resets, and build in a watchdog. Two hedges are in the daemon: it backs off (stops hammering the firmware) when records stop, and `RESIDENT=1` arms once at a low rate instead of churning arm/disarm every cycle — fewer state transitions *and* fewer total soundings, on the theory that one of those triggered the wedge. Whether that actually prevents it is unproven; the watchdog is the real safety net.
+
+- **A continuous mechanical source (HVAC, a fan) reads as "occupied" all night, and on some links it is a *stronger* signal than a person.** A fixed threshold calibrated on a quiet night sticks "detected" for 10+ hours the moment the AC comes on. Worse, on the test link the forced-air metric (median ~0.0038) sat *above* typical daytime human activity (~0.0022–0.0040) — so amplitude alone cannot separate person from HVAC; the HVAC is louder. The daemon's fix is an **adaptive baseline**: occupancy fires when the metric exceeds a multiple of a rolling low percentile of recent cycles, so a steady source is absorbed into the baseline and only motion *above the current ambient* registers. This cut the all-night false-positive from 100% of cycles to ~7% in replay, at the cost of daytime sensitivity (a person who is merely present, not moving more than the ambient, may read clear). Truly separating person from HVAC needs temporal/spectral features (HVAC is periodic and stationary; people are not) — not attempted here.
+
+- **A mesh backhaul link can degrade in the transmit direction only, invisibly.** The sounding peer stayed associated and reachable (its data rides the wired backhaul), RSSI looked fine, yet `tx failed` to that peer ran into the tens of thousands while `tx packets` stayed near zero — frames out to it were not being ACKed, so the CFR ACK-capture failed. Nothing else on the network noticed. When capture mysteriously stops, check the peer's `tx failed` counter, not just its RSSI; and prefer a peer with a strong, symmetric link (a closer mesh node at −53 dBm behaved far better than a −76 dBm one).
+
 ---
 
 ## Credit

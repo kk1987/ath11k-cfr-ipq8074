@@ -22,6 +22,16 @@ link — single-chain does not work (findings §3). The whole thing is pure Pyth
 stdlib, so it runs on `python3-light`; only the optional MQTT publisher needs
 `paho`.
 
+Occupancy is not a fixed threshold on that metric — it is an **adaptive baseline**:
+a cycle counts as occupied when the metric exceeds a multiple of a rolling low
+percentile of recent cycles, so a steady source (HVAC, a fan) gets absorbed into
+the baseline instead of sticking the sensor "occupied" all night. For a long-lived
+sensor prefer **`RESIDENT=1`**, which arms CFR once at a low sounding rate and reads
+the stream continuously rather than churning arm/disarm every cycle. Both of these,
+and why they matter, are in [findings §9](../docs/findings.md) — including the
+important operational catch: the CFR firmware engine can wedge after a couple of
+days and only a reboot clears it, so run a watchdog.
+
 ## Files
 
 | file | what |

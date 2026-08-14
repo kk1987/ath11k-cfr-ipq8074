@@ -6,11 +6,31 @@
 PEER=aa:bb:cc:dd:ee:ff        # MAC of a mains-powered, always-on peer to sound
 PHY=phy0                      # radio
 NETDEV=phy0-mesh0             # netdev holding the peer (use phy0-ap0 for an AP client)
-PERIOD_MS=10                  # sounding period in ms, must be a multiple of 10
+PERIOD_MS=10                  # sounding period in ms, multiple of 10 (see RESIDENT below)
 
-# --- detector thresholds (CALIBRATE with experiments/ — these are not universal) ---
-THR_METRIC=0.0024             # empty-baseline p95 of the metric on YOUR link
-FRAC_GATE=0.30                # "active" if the fraction of windows over THR_METRIC exceeds this
+# --- capture mode ---
+# RESIDENT=1 arms CFR once and reads the stream continuously (recommended for a
+# long-running sensor): fewer arm/disarm transitions + a low sounding rate. On
+# IPQ8074 the CFR firmware engine has been seen to wedge after ~2 days of
+# continuous arm/disarm churn (recovered only by a reboot); resident mode is the
+# hedge. With RESIDENT=1 set PERIOD_MS higher (e.g. 50 = 20 Hz) and WINDOW lower.
+#RESIDENT=1
+#PERIOD_MS=50                 # 20 Hz when resident (~0.4% airtime, < the bursty default)
+#WINDOW=25                    # moving-var window in frames (~1.25 s at 20 Hz; 100 at ~92 Hz)
+#REPORT_S=30                  # compute + publish every N seconds (resident mode)
+#REARM_S=25                   # resident: re-arm if no records arrive for N seconds
+
+# --- detector: adaptive baseline (robust to HVAC/drift) ---
+# Occupancy fires when the metric exceeds ACT_MULT x a rolling percentile of
+# recent cycles, so a steady source (HVAC) is absorbed into the baseline. THR_METRIC
+# / FRAC_GATE are only the bootstrap floor used until the baseline fills.
+THR_METRIC=0.0024             # bootstrap floor: empty-baseline p95 on YOUR link (calibrate)
+FRAC_GATE=0.30                # bootstrap gate + raw "activity %" diagnostic
+#BASELINE_CYCLES=45           # rolling window of recent cycles for the baseline
+#BASELINE_PCT=30              # percentile of that window taken as the ambient floor
+#ACT_MULT=1.6                 # active if metric_median > baseline x this
+#ON_HITS=2                    # consecutive cycles to switch occupancy on / off
+#OFF_HITS=2
 
 # --- MQTT / Home Assistant (optional; omit MQTT_HOST to log CSV only) ---
 #NODE=sleepwatch              # HA device + topic id; set a distinct one per instance
